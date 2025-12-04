@@ -12,10 +12,6 @@ async function bootstrap() {
   const todoService = new TodoService(todoRepo, userRepo);
   console.log("Initialization: Dependencies wired.");
 
-  // console.log("Todo Reminder Service - Bootstrap Complete");
-  // console.log("Repositories and services initialized.");
-  // console.log("Note: HTTP server implementation left for candidate to add.");
-
   scheduler.scheduleRecurring("reminder-check", 10000, async () => {
     await todoService.processReminders();
   });
@@ -26,7 +22,7 @@ async function bootstrap() {
   app.use(express.json())
 
   /**USER */
-  app.post("/users", async(req: Request, res: Response) => {
+  app.post("/users", async (req: Request, res: Response) => {
     try {
       const { name, email } = req.body;
 
@@ -35,20 +31,20 @@ async function bootstrap() {
       }
 
       const user = await userRepo.create({name, email});
-      res.status(201).json(user);
+      return res.status(201).json(user);
 
     } catch (error: any) {
-      res.status(500).json({error: error.message});
+      return res.status(500).json({error: error.message});
     }
   })
 
-  app.get("/users/:id", async(req: Request, res: Response) => {
+  app.get("/users/:id", async (req: Request, res: Response) => {
     const user = await userRepo.findById(req.params.id);
     if(!user){
       return res.status(404).json({message: "User not found."})
     }
 
-    res.status(200).json(user);
+    return res.status(200).json(user);
   })
 
   /**TODO */
@@ -56,13 +52,13 @@ async function bootstrap() {
     try {
       const todo = await todoService.createTodo(req.body);
 
-      res.status(201).json(todo);
+      return res.status(201).json(todo);
 
     } catch (error: any) {
       if (error.message.includes("required") || error.message.includes("User not found")) {
-        res.status(400).json({ error: error.message });
+        return res.status(400).json({ error: error.message });
       } else {
-        res.status(500).json({ error: error.message });
+        return res.status(500).json({ error: error.message });
       }
     }
   })
@@ -75,19 +71,19 @@ async function bootstrap() {
     }
 
     const todos = await todoService.getTodosByUser(userId);
-    res.json(todos);
+    return res.json(todos);
   });
 
-  app.put("/todos/:id/complete", async (req: Request, res: Response) => {
+  app.patch("/todos/:id/complete", async (req: Request, res: Response) => {
     try {
       const todo = await todoService.completeTodo(req.params.id);
-      res.json(todo);
+      return res.json(todo);
 
     } catch (error: any) {
       if (error.message === "Todo not found") {
-        res.status(404).json({ error: error.message });
+        return res.status(404).json({ error: error.message });
       } else {
-        res.status(500).json({ error: error.message });
+        return res.status(500).json({ error: error.message });
       }
     }
   });
@@ -95,20 +91,25 @@ async function bootstrap() {
   app.get("/todos/:id", async (req: Request, res: Response) => {
     try {
       const todo = await todoService.getTodoById(req.params.id);
-      res.json(todo);
+      return res.json(todo);
     } catch (e: any) {
-      res.status(404).json({ error: e.message });
+      return res.status(404).json({ error: e.message });
     }
   });
 
   app.put("/todos/:id", async (req: Request, res: Response) => {
     try {
       const todo = await todoService.updateTodoDetails(req.params.id, req.body);
-      res.json(todo);
+      return res.json(todo);
     } catch (e: any) {
       const status = e.message === "Todo not found" ? 404 : 400;
-      res.status(status).json({ error: e.message });
+      return res.status(status).json({ error: e.message });
     }
+  });
+
+  app.get("/users/:userId/todos", async (req: Request, res: Response) => {
+    const todos = await todoService.getTodosByUser(req.params.userId);
+    return res.json(todos);
   });
 
   const PORT = 3000;

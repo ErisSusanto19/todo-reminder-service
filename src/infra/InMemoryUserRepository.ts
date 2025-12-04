@@ -1,5 +1,6 @@
 import { User } from "../domain/User";
 import { IUserRepository } from "../core/IUserRepository";
+import { randomUUID } from "crypto";
 
 export class InMemoryUserRepository implements IUserRepository {
   private users: User[] = [];
@@ -9,19 +10,19 @@ export class InMemoryUserRepository implements IUserRepository {
     this.idCounter++;
     const user: User = {
       ...userData,
-      id: `user-${this.idCounter}`,
+      id: randomUUID(),
       createdAt: new Date(),
     };
-    this.users.push(user);
+    this.users.push({...user});
     return user;
   }
 
   async findById(id: string): Promise<User | null> {
-    const user = this.users.find((u) => u.id == id);
-    return user || null;
+    const user = this.users.find((u) => u.id === id);
+    return user? {...user} : null;
   }
 
   async findAll(): Promise<User[]> {
-    return this.users;
+    return this.users.map(u => ({...u}));
   }
 }

@@ -81,4 +81,36 @@ export class TodoService {
       }
     }
   }
+
+  async getTodoById(id: string): Promise<Todo> {
+    const todo = await this.todoRepo.findById(id);
+    if (!todo) {
+      throw new Error("Todo not found");
+    }
+    return todo;
+  }
+
+  async updateTodoDetails(id: string, updates: { title?: string; description?: string; remindAt?: string }): Promise<Todo> {
+    const todo = await this.todoRepo.findById(id);
+    if (!todo) {
+      throw new Error("Todo not found");
+    }
+
+    if (updates.title !== undefined && updates.title.trim() === '') {
+      throw new Error("Title is required");
+    }
+
+    const updated = await this.todoRepo.update(id, {
+      title: updates.title,
+      description: updates.description,
+      remindAt: updates.remindAt ? new Date(updates.remindAt) : undefined,
+      updatedAt: new Date()
+    });
+
+    if (!updated) {
+      throw new Error("Failed to update todo");
+    }
+
+    return updated;
+  }
 }
